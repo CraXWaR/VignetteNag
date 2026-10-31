@@ -16,9 +16,13 @@ let package = Package(
             targets: ["VignetteNag"]
         ),
     ],
+    dependencies: [
+        .package(path: "VignetteCore"),
+    ],
     targets: [
         .target(
-            name: "VignetteNag"
+            name: "VignetteNag",
+            dependencies: ["VignetteCore"]
         ),
     ]
 )

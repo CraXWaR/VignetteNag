@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Vignette Nag</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Vignette Nag uses your location to set your home city and show whether you are inside it.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Vignette Nag checks in the background when you leave your home city, so it can warn you if you have no valid vignette.</string>
+</dict>
+</plist>

@@ -1,5 +1,6 @@
 .DS_Store
 /.build
+/VignetteCore/.build
 /Packages
 xcuserdata/
 DerivedData/
@@ -8,3 +9,5 @@ DerivedData/
 .netrc
 
 /xtool
+CLAUDE.md
+PLAN.md
