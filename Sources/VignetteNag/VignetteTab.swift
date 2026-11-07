@@ -1,55 +1,66 @@
+import Combine
 import SwiftUI
-/// UI preview with sample data: the buttons do nothing yet.
+import VignetteCore
 
+/// The main screen: the status card, the saved vignette (read-only, edited in a
+/// sheet) and the home city (still sample data until P6.2).
 struct VignetteTab: View {
-    // @State is the view's own short-lived memory: enough to make the controls
-    // respond, but it's gone when the app closes.
-    @State private var previewStatus = PreviewStatus.valid
-    @State private var plate = "CA1234AB"
-    @State private var type = "Annual"
-    @State private var start = Date.now
-    @State private var expiry = Date.now.addingTimeInterval(12 * 24 * 3600)
-    @State private var radiusKm = 10.0
+    private let store = VignetteStore.shared
+    @Environment(\.scenePhase) private var scenePhase
 
-    private let types = ["Weekend", "Weekly", "Monthly", "Quarterly", "Annual"]
+    /// True while the edit sheet is open.
+    @State private var isEditing = false
+
+    /// "Now" for the status card. Refreshed every minute and whenever the app comes
+    /// back to the screen.
+    @State private var now = Date.now
+    private let minuteTimer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
+
+    @State private var radiusKm = 10.0
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    StatusCard(status: previewStatus)
-                    Picker("Preview", selection: $previewStatus) {
-                        ForEach(PreviewStatus.allCases) { status in
-                            Text(status.rawValue)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                } footer: {
-                    Text("Preview with sample data. Nothing is saved or monitored yet.")
+                    StatusCard(vignette: store.vignette, now: now)
                 }
 
-                Section("Vignette") {
-                    TextField("Plate", text: $plate)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                    Picker("Type", selection: $type) {
-                        ForEach(types, id: \.self) { Text($0) }
+                Section {
+                    if let vignette = store.vignette {
+                        LabeledContent("Plate", value: vignette.plate)
+                        LabeledContent("Type", value: vignette.type.title)
+                        LabeledContent("Start", value: vignette.start.sofiaText)
+                        LabeledContent("Expiry", value: vignette.expiry.sofiaText)
                     }
-                    DatePicker("Start", selection: $start)
-                    DatePicker("Expiry", selection: $expiry)
-                    Button("Save") {}
+                    Button(store.vignette == nil ? "Add vignette" : "Edit") {
+                        isEditing = true
+                    }
+                } header: {
+                    Text("Vignette")
                 }
 
-                Section("Home city") {
+                Section {
                     LabeledContent("Position", value: "Inside")
                     Button("Use my current location as city center", systemImage: "location") {}
                     VStack(alignment: .leading) {
                         Text("Radius: \(radiusKm, format: .number) km")
                         Slider(value: $radiusKm, in: 1...30, step: 1)
                     }
+                } header: {
+                    Text("Home city")
+                } footer: {
+                    Text("Sample data for now. Nothing here is saved or monitored yet.")
                 }
             }
             .navigationTitle("Vignette")
+            .sheet(isPresented: $isEditing) {
+                VignetteEditor()
+            }
         }
+        .onReceive(minuteTimer) { now = $0 }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active { now = .now }
+        }
+        .onChange(of: store.vignette) { now = .now }
     }
 }

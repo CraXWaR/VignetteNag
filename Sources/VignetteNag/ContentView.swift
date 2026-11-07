@@ -13,5 +13,9 @@ struct ContentView: View {
                     Label("Debug", systemImage: "ladybug")
                 }
         }
+        // Ask for notification permission the first time the app opens on screen.
+        .task {
+            await AlarmService.shared.requestPermission()
+        }
     }
 }

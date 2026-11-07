@@ -1,18 +1,12 @@
 import SwiftUI
-
-/// The looks the card can have. Only used to preview them until P1.3 gets the real
-/// status from the saved vignette.
-enum PreviewStatus: String, CaseIterable, Identifiable {
-    case valid = "Valid"
-    case expired = "Expired"
-    case none = "None"
-
-    var id: Self { self }
-}
+import VignetteCore
 
 /// The big "am I OK to drive?" card at the top of the Vignette tab.
 struct StatusCard: View {
-    let status: PreviewStatus
+    /// nil when no vignette has been saved.
+    let vignette: Vignette?
+    /// Passed in so the parent decides when the card refreshes.
+    let now: Date
 
     var body: some View {
         HStack(spacing: 14) {
@@ -31,27 +25,41 @@ struct StatusCard: View {
         .listRowBackground(color.opacity(0.15))
     }
 
+    private var status: VignetteStatus? {
+        vignette?.status(at: now)
+    }
+
+    /// Only a vignette that is valid right now is green. "Not started" is red too.
+    private var isValid: Bool {
+        if case .valid = status { return true }
+        return false
+    }
+
     private var color: Color {
-        status == .valid ? .green : .red
+        isValid ? .green : .red
     }
 
     private var iconName: String {
-        status == .valid ? "checkmark.seal.fill" : "exclamationmark.triangle.fill"
+        isValid ? "checkmark.seal.fill" : "exclamationmark.triangle.fill"
     }
 
     private var title: String {
+        guard let status else { return "No vignette" }
         switch status {
-        case .valid: "Valid, 12 days left"
-        case .expired: "Expired"
-        case .none: "No vignette"
+        case .notStarted: return "Not started yet"
+        case .valid(daysLeft: 0): return "Valid, expires today"
+        case .valid(daysLeft: 1): return "Valid, 1 day left"
+        case .valid(let daysLeft): return "Valid, \(daysLeft) days left"
+        case .expired: return "Expired"
         }
     }
 
     private var subtitle: String {
+        guard let vignette, let status else { return "Add one below" }
         switch status {
-        case .valid: "CA1234AB, annual"
-        case .expired: "CA1234AB, expired 3 days ago"
-        case .none: "Add one below"
+        case .notStarted: return "\(vignette.plate), starts \(vignette.start.sofiaText)"
+        case .valid: return "\(vignette.plate), until \(vignette.expiry.sofiaText)"
+        case .expired: return "\(vignette.plate), expired \(vignette.expiry.sofiaText)"
         }
     }
 }
