@@ -30,7 +30,7 @@ final class VignetteStore {
             let data = try JSONEncoder().encode(newVignette)
             UserDefaults.standard.set(data, forKey: Self.key)
             vignette = newVignette
-            logger.info("Saved vignette for \(newVignette.plate, privacy: .public)")
+            EventLog.shared.add(.vignette, "Saved \(newVignette.plate), expires \(newVignette.expiry.sofiaText)")
         } catch {
             logger.error("Could not save vignette: \(error, privacy: .public)")
         }

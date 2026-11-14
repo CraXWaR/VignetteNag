@@ -1,27 +1,19 @@
 import SwiftUI
 
-/// Test tools and the event log. Only the test notification works so far; the rest
-/// is sample data until later tasks.
+/// Test tools and the event log.
 struct DebugTab: View {
-    /// A short result line under the test button, so a tap never seems to do nothing.
-    @State private var testResult: String?
-    /// The timer that hides `testResult` again, kept so a new tap can restart it.
+    private let log = EventLog.shared
+    /// How many log entries are shown before "Show more".
+    private static let visibleEntries = 6
+
+    /// A short result line under the buttons, so a tap never seems to do nothing.
+    @State private var result: String?
+    /// The timer that hides `result` again, kept so a new tap can restart it.
     @State private var hideResultTask: Task<Void, Never>?
-
-    private struct SampleEntry: Identifiable {
-        let id = UUID()
-        let time: String
-        let category: String
-        let message: String
-    }
-
-    // Newest first, the same order the real log will use.
-    private let sampleLog = [
-        SampleEntry(time: "08:16", category: "alarm", message: "Got it tapped, burst stopped"),
-        SampleEntry(time: "08:14", category: "alarm", message: "Burst started"),
-        SampleEntry(time: "08:14", category: "location", message: "Left the city, no valid vignette"),
-        SampleEntry(time: "08:14", category: "app", message: "Launched in the background"),
-    ]
+    /// True while the "Clear the event log?" question is showing.
+    @State private var isConfirmingClear = false
+    /// True while the full log sheet is open.
+    @State private var isShowingFullLog = false
 
     var body: some View {
         NavigationStack {
@@ -31,50 +23,84 @@ struct DebugTab: View {
                         // Button actions can't wait, so Task starts the async work.
                         Task {
                             let scheduled = await AlarmService.shared.scheduleTestNotification()
-                            showTestResult(scheduled
+                            showResult(scheduled
                                 ? "Scheduled. Lock the phone now."
                                 : "Not scheduled. Check that notifications are allowed in Settings.")
                         }
                     }
-                    if let testResult {
-                        Text(testResult)
+                    Button("Start burst", systemImage: "bell.and.waves.left.and.right") {
+                        Task {
+                            let started = await AlarmService.shared.startBurst()
+                            showResult(started
+                                ? "Burst started. Lock the phone now."
+                                : "Not started. Check that notifications are allowed in Settings.")
+                        }
+                    }
+                    Button("Stop burst", systemImage: "bell.slash") {
+                        AlarmService.shared.stopBurst()
+                        showResult("Burst stopped.")
+                    }
+                    Button("List pending notifications", systemImage: "list.bullet") {
+                        Task {
+                            showResult(await AlarmService.shared.pendingSummary())
+                        }
+                    }
+                    if let result {
+                        Text(result)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                    Button("Start burst", systemImage: "bell.and.waves.left.and.right") {}
-                    Button("Stop burst", systemImage: "bell.slash") {}
-                    Button("List pending notifications", systemImage: "list.bullet") {}
                     Button("Simulate leaving the city", systemImage: "car") {}
+                        .disabled(true)
                 } header: {
                     Text("Tools")
                 } footer: {
-                    Text("Only the test notification works so far. The other buttons and the log are sample data.")
+                    Text("Simulate leaving the city arrives with the location features.")
                 }
 
                 Section("Event log") {
-                    ForEach(sampleLog) { entry in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.message)
-                            Text("\(entry.time) · \(entry.category)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                    if log.entries.isEmpty {
+                        Text("No entries yet")
+                            .foregroundStyle(.secondary)
+                    }
+                    // Stored oldest first; the newest few are shown, newest first.
+                    ForEach(log.entries.suffix(Self.visibleEntries).reversed()) { entry in
+                        LogEntryRow(entry: entry)
+                    }
+                    if log.entries.count > Self.visibleEntries {
+                        Button("Show more", systemImage: "chevron.down") {
+                            isShowingFullLog = true
                         }
                     }
-                    Button("Clear log", systemImage: "trash", role: .destructive) {}
+                    Button("Clear log", systemImage: "trash", role: .destructive) {
+                        isConfirmingClear = true
+                    }
+                    .confirmationDialog(
+                        "Clear the event log?",
+                        isPresented: $isConfirmingClear,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Clear log", role: .destructive) { log.clear() }
+                    } message: {
+                        Text("All entries are deleted. This can't be undone.")
+                    }
                 }
             }
             .navigationTitle("Debug")
+            .sheet(isPresented: $isShowingFullLog) {
+                EventLogSheet()
+            }
         }
     }
 
-    /// Shows the message for 5 s, about when the test notification arrives.
-    private func showTestResult(_ message: String) {
-        testResult = message
+    /// Shows the message for 5 s.
+    private func showResult(_ message: String) {
+        result = message
         // A second tap cancels the old timer, so its message gets the full 5 s too.
         hideResultTask?.cancel()
         hideResultTask = Task {
             try? await Task.sleep(for: .seconds(5))
-            if !Task.isCancelled { testResult = nil }
+            if !Task.isCancelled { result = nil }
         }
     }
 }
