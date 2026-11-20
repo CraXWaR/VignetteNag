@@ -40,7 +40,8 @@ struct VignetteTab: View {
                 }
 
                 Section {
-                    LabeledContent("Position", value: "Inside")
+                    LocationAccessRow()
+                    WhereAmIRows()
                     Button("Use my current location as city center", systemImage: "location") {}
                     VStack(alignment: .leading) {
                         Text("Radius: \(radiusKm, format: .number) km")
@@ -49,7 +50,7 @@ struct VignetteTab: View {
                 } header: {
                     Text("Home city")
                 } footer: {
-                    Text("Sample data for now. Nothing here is saved or monitored yet.")
+                    Text("The center button and radius are still sample data.")
                 }
             }
             .navigationTitle("Vignette")

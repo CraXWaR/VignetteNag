@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         EventLog.shared.add(.app, message)
 
         AlarmService.shared.setUp()
+        LocationService.shared.setUp()
         return true
     }
 }
