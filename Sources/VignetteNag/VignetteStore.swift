@@ -31,6 +31,11 @@ final class VignetteStore {
             UserDefaults.standard.set(data, forKey: Self.key)
             vignette = newVignette
             EventLog.shared.add(.vignette, "Saved \(newVignette.plate), expires \(newVignette.expiry.sofiaText)")
+            Task {
+                let scheduled = await AlarmService.shared.scheduleReminders(for: newVignette)
+                let next = scheduled.first.map { ", next \($0.date.sofiaText)" } ?? ""
+                EventLog.shared.add(.vignette, "Reminders scheduled: \(scheduled.count)\(next)")
+            }
         } catch {
             logger.error("Could not save vignette: \(error, privacy: .public)")
         }

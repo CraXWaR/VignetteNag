@@ -16,6 +16,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
         AlarmService.shared.setUp()
         LocationService.shared.setUp()
+        CityMonitor.shared.start()
+        Task {
+            await AlarmService.shared.scheduleReminders(for: VignetteStore.shared.vignette)
+        }
         return true
     }
 }

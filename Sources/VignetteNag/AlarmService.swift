@@ -1,5 +1,6 @@
 import OSLog
 import UserNotifications
+import VignetteCore
 
 private let logger = Logger(subsystem: "VignetteNag", category: "alarm")
 
@@ -13,6 +14,9 @@ final class AlarmService: NSObject, UNUserNotificationCenterDelegate {
     /// The notification type that shows the Got it button.
     static let alarmCategory = "VIGNETTE_ALARM"
     static let gotItAction = "GOT_IT"
+    /// The quiet "left with a valid vignette" notification and its Mute button.
+    static let validExitCategory = "VALID_EXIT"
+    static let muteValidExitsAction = "MUTE_VALID_EXITS"
 
     private let center = UNUserNotificationCenter.current()
 
@@ -35,8 +39,15 @@ final class AlarmService: NSObject, UNUserNotificationCenterDelegate {
             intentIdentifiers: [],
             options: [.customDismissAction]
         )
-        center.setNotificationCategories([alarm])
-        logger.info("Notification delegate and Got it button set up")
+        let mute = UNNotificationAction(identifier: Self.muteValidExitsAction, title: "Mute until expiry", options: [])
+        let validExit = UNNotificationCategory(
+            identifier: Self.validExitCategory,
+            actions: [mute],
+            intentIdentifiers: [],
+            options: []
+        )
+        center.setNotificationCategories([alarm, validExit])
+        logger.info("Notification delegate and buttons set up")
     }
 
     /// Shows the iOS "Allow notifications?" popup the first time.
@@ -127,6 +138,68 @@ final class AlarmService: NSObject, UNUserNotificationCenterDelegate {
         EventLog.shared.add(.alarm, "Burst stopped")
     }
 
+    /// True while burst alarms are still waiting to fire.
+    func isBurstRunning() async -> Bool {
+        let pending = await center.pendingNotificationRequests()
+        return pending.contains { $0.identifier.hasPrefix("burst-") }
+    }
+
+    // MARK: - Valid exit
+
+    /// One silent notification, shown right away. A newer one replaces it.
+    func sendValidExitNotice(expiry: Date) async {
+        let content = UNMutableNotificationContent()
+        content.title = "Left the city"
+        content.body = "Your vignette is valid until \(expiry.sofiaText). Nothing to do."
+        content.categoryIdentifier = Self.validExitCategory
+        // No sound: this one only informs.
+
+        let request = UNNotificationRequest(identifier: "valid-exit", content: content, trigger: nil)
+        do {
+            try await center.add(request)
+        } catch {
+            logger.error("Could not show valid-exit notification: \(error, privacy: .public)")
+        }
+    }
+
+    // MARK: - Expiry reminders
+
+    /// Replaces the expiry reminders with the ones still to come. Returns what was scheduled.
+    @discardableResult
+    func scheduleReminders(for vignette: Vignette?) async -> [Reminder] {
+        center.removePendingNotificationRequests(withIdentifiers: ReminderKind.allCases.map(\.rawValue))
+        guard let vignette else { return [] }
+
+        var scheduled: [Reminder] = []
+        for reminder in reminders(for: vignette, now: .now) {
+            let content = UNMutableNotificationContent()
+            content.title = reminderTitle(reminder.kind)
+            content.body = reminder.kind == .expired
+                ? "\(vignette.plate) expired on \(vignette.expiry.sofiaText). Buy a new one before you leave the city."
+                : "\(vignette.plate) is valid until \(vignette.expiry.sofiaText)."
+            content.sound = .default
+
+            // Our dates are exact moments, so "seconds from now" needs no time zone.
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: reminder.date.timeIntervalSinceNow, repeats: false)
+            let request = UNNotificationRequest(identifier: reminder.kind.rawValue, content: content, trigger: trigger)
+            do {
+                try await center.add(request)
+                scheduled.append(reminder)
+            } catch {
+                logger.error("Could not schedule \(reminder.kind.rawValue, privacy: .public): \(error, privacy: .public)")
+            }
+        }
+        return scheduled
+    }
+
+    private func reminderTitle(_ kind: ReminderKind) -> String {
+        switch kind {
+        case .sevenDays: "Vignette expires in 7 days"
+        case .oneDay: "Vignette expires tomorrow"
+        case .expired: "Vignette has expired"
+        }
+    }
+
     /// A one-line summary of the notifications still waiting to fire.
     func pendingSummary() async -> String {
         let ids = await center.pendingNotificationRequests().map(\.identifier)
@@ -154,7 +227,7 @@ final class AlarmService: NSObject, UNUserNotificationCenterDelegate {
         [.banner, .sound, .list]
     }
 
-    /// You tapped Got it, or tapped the notification itself.
+    /// You tapped Got it, Mute until expiry, or the notification itself.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
@@ -170,6 +243,8 @@ final class AlarmService: NSObject, UNUserNotificationCenterDelegate {
         case Self.gotItAction:
             EventLog.shared.add(.alarm, "Got it tapped on \(displayName(for: notificationID))")
             stopBurst()
+        case Self.muteValidExitsAction:
+            ExitHandler.shared.setNotifiesValidExits(false)
         case UNNotificationDefaultActionIdentifier where notificationID.hasPrefix("burst-"):
             EventLog.shared.add(.alarm, "App opened from alarm \(displayName(for: notificationID))")
             stopBurst()

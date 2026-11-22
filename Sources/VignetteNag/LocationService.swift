@@ -1,5 +1,6 @@
 import CoreLocation
 import OSLog
+import VignetteCore
 
 private let logger = Logger(subsystem: "VignetteNag", category: "location")
 
@@ -11,9 +12,8 @@ struct LocationFix: Sendable {
     let accuracy: Double
     let date: Date
 
-    /// "42.69770, 23.32190", always with dots, whatever the phone's language.
     var coordinatesText: String {
-        String(format: "%.5f, %.5f", latitude, longitude)
+        formatCoordinates(latitude: latitude, longitude: longitude)
     }
 }
 

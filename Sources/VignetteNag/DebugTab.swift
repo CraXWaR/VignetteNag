@@ -50,12 +50,20 @@ struct DebugTab: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                    Button("Simulate leaving the city", systemImage: "car") {}
-                        .disabled(true)
+                    Button("Simulate leaving the city", systemImage: "car") {
+                        Task {
+                            await ExitHandler.shared.handleCityExit(source: .simulated)
+                            showResult("Simulated. The event log shows what happened.")
+                        }
+                    }
+                    Button("Reset alarm cooldown", systemImage: "arrow.counterclockwise") {
+                        ExitHandler.shared.resetCooldown()
+                        showResult("Cooldown reset. The next exit can alarm again.")
+                    }
                 } header: {
                     Text("Tools")
                 } footer: {
-                    Text("Simulate leaving the city arrives with the location features.")
+                    Text("Simulate runs the real exit rule with the saved vignette: no valid vignette → burst, valid → one quiet notification.")
                 }
 
                 Section("Event log") {

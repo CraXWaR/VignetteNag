@@ -3,9 +3,10 @@ import SwiftUI
 import VignetteCore
 
 /// The main screen: the status card, the saved vignette (read-only, edited in a
-/// sheet) and the home city (still sample data until P6.2).
+/// sheet) and the home city.
 struct VignetteTab: View {
     private let store = VignetteStore.shared
+    private let exitHandler = ExitHandler.shared
     @Environment(\.scenePhase) private var scenePhase
 
     /// True while the edit sheet is open.
@@ -15,8 +16,6 @@ struct VignetteTab: View {
     /// back to the screen.
     @State private var now = Date.now
     private let minuteTimer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
-
-    @State private var radiusKm = 10.0
 
     var body: some View {
         NavigationStack {
@@ -31,27 +30,23 @@ struct VignetteTab: View {
                         LabeledContent("Type", value: vignette.type.title)
                         LabeledContent("Start", value: vignette.start.sofiaText)
                         LabeledContent("Expiry", value: vignette.expiry.sofiaText)
+                        if case .valid = vignette.status(at: now) {
+                            Toggle("Notify when I leave with a valid vignette", isOn: Binding(
+                                get: { exitHandler.notifiesValidExits },
+                                set: { exitHandler.setNotifiesValidExits($0) }
+                            ))
+                        }
                     }
                     Button(store.vignette == nil ? "Add vignette" : "Edit") {
                         isEditing = true
                     }
                 } header: {
                     Text("Vignette")
+                } footer: {
+                    Text("Turning the notification off lasts until this vignette expires.")
                 }
 
-                Section {
-                    LocationAccessRow()
-                    WhereAmIRows()
-                    Button("Use my current location as city center", systemImage: "location") {}
-                    VStack(alignment: .leading) {
-                        Text("Radius: \(radiusKm, format: .number) km")
-                        Slider(value: $radiusKm, in: 1...30, step: 1)
-                    }
-                } header: {
-                    Text("Home city")
-                } footer: {
-                    Text("The center button and radius are still sample data.")
-                }
+                HomeCitySection()
             }
             .navigationTitle("Vignette")
             .sheet(isPresented: $isEditing) {
