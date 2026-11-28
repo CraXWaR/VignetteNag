@@ -1,3 +1,5 @@
+<img src="Resources/AppIcon.png" alt="Vignette Nag app icon" width="120" align="right">
+
 # Vignette Nag
 
 An iOS app that nags you when you drive out of your home city without a valid
@@ -123,8 +125,9 @@ it up when you cross the edge of your city.
 
 ```
 Package.swift            SwiftPM manifest: the app target + a local package dependency
-xtool.yml                Bundle ID and Info.plist path for xtool
+xtool.yml                Bundle ID, Info.plist path and icon path for xtool
 Resources/Info.plist     App name and location permission texts
+Resources/AppIcon.svg    App icon source (vector), rendered to AppIcon.png
 Sources/VignetteNag/     The iOS app (SwiftUI, Core Location, UserNotifications)
 VignetteCore/            Local Swift package, Foundation only, with unit tests
   Sources/VignetteCore/  Pure logic: vignette dates, exit rule, reminders, geometry
@@ -226,6 +229,7 @@ distances) lives in `VignetteCore`, so it can be unit-tested without a Mac or a 
 | Logic tests (no phone needed) | `cd VignetteCore && swift test` |
 | Live device logs | `idevicesyslog -m VignetteNag` |
 | Is the phone visible? | `xtool devices` |
+| Re-render the app icon after editing the SVG | `rsvg-convert Resources/AppIcon.svg -o Resources/AppIcon.png` (needs `librsvg2-bin`) |
 
 Run `swift test` inside `VignetteCore`, not in the project root. The root package is
 the iOS app, which can't be built for Linux.
@@ -289,10 +293,10 @@ the iOS app, which can't be built for Linux.
 | Notifications, alarm burst, Got it (phone + Watch) | Done, tested on the phone |
 | Event log and Debug tab | Done, tested on the phone |
 | Location permission and "Where am I?" | Done, tested on the phone |
-| Home city circle, exit handler, background monitoring | Written, real-world testing in progress |
-| Expiry reminders | Written, testing in progress |
+| Home city circle, exit handler, background monitoring | Done, unit-tested and walk-tested (300 m circle) |
+| Expiry reminders | Done, unit-tested; phone testing in progress |
+| App icon | Done |
 | Real drive test and tuning | Not done yet |
-| App icon | Not done yet |
 
 Ideas for a possible version 2: a spoken warning through the car speakers, several
 cars and cities, a "Buy vignette" link to the official site, a Bulgarian translation,

@@ -1,3 +1,4 @@
 version: 1
 bundleID: com.craxwar.VignetteNag
 infoPath: Resources/Info.plist
+iconPath: Resources/AppIcon.png

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F6FF0"/>
+      <stop offset="1" stop-color="#0B3A9E"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+
+  <!-- the city: a dashed ring -->
+  <circle cx="512" cy="640" r="290" fill="#FFFFFF" fill-opacity="0.10"
+          stroke="#FFFFFF" stroke-width="22" stroke-dasharray="52 36" stroke-linecap="round"/>
+
+  <!-- the road, narrowing towards the horizon -->
+  <path d="M400 1024 L484 250 L540 250 L624 1024 Z" fill="#262B36"/>
+  <path d="M512 1000 L512 270" stroke="#FFFFFF" stroke-width="16" stroke-dasharray="64 46"/>
+
+  <!-- the alert where the road leaves the city -->
+  <circle cx="512" cy="210" r="104" fill="#EF3B36" stroke="#FFFFFF" stroke-width="18"/>
+  <rect x="491" y="140" width="42" height="94" rx="21" fill="#FFFFFF"/>
+  <circle cx="512" cy="266" r="23" fill="#FFFFFF"/>
+</svg>
