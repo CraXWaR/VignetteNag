@@ -296,7 +296,7 @@ the iOS app, which can't be built for Linux.
 | Home city circle, exit handler, background monitoring | Done, unit-tested and walk-tested (300 m circle) |
 | Expiry reminders | Done, unit-tested; phone testing in progress |
 | App icon | Done |
-| Real drive test and tuning | Not done yet |
+| Real drive test and tuning | Done |
 
 Ideas for a possible version 2: a spoken warning through the car speakers, several
 cars and cities, a "Buy vignette" link to the official site, a Bulgarian translation,
