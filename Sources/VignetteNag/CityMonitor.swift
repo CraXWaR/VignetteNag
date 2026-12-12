@@ -30,6 +30,9 @@ final class CityMonitor {
 
     private var monitor: CLMonitor?
     private var ignoreExitsUntil: Date?
+    /// The last state we acted on; iOS sometimes reports the same one twice.
+    /// Starts empty at launch, so the event that woke the app is never dropped.
+    private var lastHandledState: CLMonitor.Event.State?
 
     private init() {}
 
@@ -83,12 +86,18 @@ final class CityMonitor {
         ignoreExitsUntil = Date.now.addingTimeInterval(Self.gracePeriod)
         // Assume inside: the center is normally set where you stand.
         await monitor.add(condition, identifier: Self.conditionID, assuming: .satisfied)
+        lastHandledState = .satisfied
         state = .watching
         EventLog.shared.add(.location, "Watching the city circle (\(city.radiusText))")
     }
 
     private func handle(_ event: CLMonitor.Event) async {
         guard event.identifier == Self.conditionID else { return }
+        guard event.state != lastHandledState else {
+            logger.info("Repeated monitor state ignored")
+            return
+        }
+        lastHandledState = event.state
         state = watchState(for: event)
 
         switch event.state {
